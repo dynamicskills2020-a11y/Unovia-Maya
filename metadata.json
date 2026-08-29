@@ -1,0 +1,6 @@
+{
+  "name": "UNOVIA AI",
+  "description": "Voice-first personal AI assistant, multi-agent tutor, and commercial LMS layer for Unovia AI Academy Pro with interactive course player, multi-tier enrollment, AI tutor companion, and verifiable certificates.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

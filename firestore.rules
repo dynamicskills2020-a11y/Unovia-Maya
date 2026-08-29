@@ -1,0 +1,217 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function getUserRole() {
+      return request.auth.token.role != null ? request.auth.token.role : 'student';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        getUserRole() in ['admin', 'superadmin'] ||
+        (request.auth.token.email != null && request.auth.token.email.matches('.*@(unovia\\.ai|admin).*'))
+      );
+    }
+
+    // 1. User Profiles
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (!('role' in incoming()) || incoming().role == existing().role || isAdmin());
+      allow delete: if isOwner(userId) || isAdmin();
+
+      // User Memories Subcollection
+      match /memories/{memoryId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId)
+          && isValidId(memoryId)
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(memoryId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+    }
+
+    // 2. Conversations
+    match /conversations/{conversationId} {
+      allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn()
+        && isValidId(conversationId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(conversationId)
+        && resource.data.userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // 3. Courses Collection
+    match /courses/{courseId} {
+      // Anyone can read published courses; Instructors can read their own; Admins can read all
+      allow get, list: if resource.data.published == true ||
+        (isSignedIn() && (resource.data.instructorId == request.auth.uid || isAdmin()));
+      
+      // Instructors and Admins can create courses
+      allow create: if isSignedIn()
+        && isValidId(courseId)
+        && (incoming().instructorId == request.auth.uid || isAdmin())
+        && incoming().createdAt == request.time;
+      
+      // Only course instructor or Admin can update
+      allow update: if isSignedIn()
+        && isValidId(courseId)
+        && (resource.data.instructorId == request.auth.uid || isAdmin())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.instructorId == request.auth.uid);
+
+      // Course Reviews Subcollection
+      match /reviews/{reviewId} {
+        allow get, list: if true; // Public reviews
+        allow create: if isSignedIn()
+          && isValidId(reviewId)
+          && incoming().userId == request.auth.uid
+          && incoming().courseId == courseId
+          && incoming().rating >= 1 && incoming().rating <= 5
+          && incoming().createdAt == request.time;
+        allow update: if isSignedIn()
+          && isValidId(reviewId)
+          && resource.data.userId == request.auth.uid
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time;
+        allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      }
+    }
+
+    // 4. Enrollments Collection
+    match /enrollments/{enrollmentId} {
+      allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      // Student can create initial free enrollment
+      allow create: if isSignedIn()
+        && isValidId(enrollmentId)
+        && incoming().userId == request.auth.uid
+        && (incoming().accessType in ['FREE', 'PURCHASED', 'SUBSCRIPTION'] || isAdmin())
+        && incoming().enrolledAt == request.time;
+      
+      // Student can update learning progress only (not accessType or status)
+      allow update: if isSignedIn()
+        && isValidId(enrollmentId)
+        && (resource.data.userId == request.auth.uid || isAdmin())
+        && incoming().userId == existing().userId
+        && incoming().courseId == existing().courseId
+        && (isAdmin() || (
+             incoming().accessType == existing().accessType &&
+             incoming().enrolledAt == existing().enrolledAt &&
+             incoming().status == existing().status
+           ));
+      
+      allow delete: if isAdmin();
+    }
+
+    // 5. Orders Collection
+    match /orders/{orderId} {
+      allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      // Student creates initial pending order
+      allow create: if isSignedIn()
+        && isValidId(orderId)
+        && incoming().userId == request.auth.uid
+        && incoming().status in ['PENDING', 'PAID']
+        && incoming().createdAt == request.time;
+      
+      // Admin or owner can update
+      allow update: if isSignedIn()
+        && isValidId(orderId)
+        && (resource.data.userId == request.auth.uid || isAdmin())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin();
+    }
+
+    // 6. Subscriptions Collection
+    match /subscriptions/{subscriptionId} {
+      allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn()
+        && isValidId(subscriptionId)
+        && (incoming().userId == request.auth.uid || isAdmin())
+        && incoming().createdAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(subscriptionId)
+        && (resource.data.userId == request.auth.uid || isAdmin())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // 7. Certificates Collection (Public Verification Supported)
+    match /certificates/{certificateId} {
+      allow get, list: if true; // Public verification allows reading certificate details
+      allow create: if isSignedIn()
+        && isValidId(certificateId)
+        && (incoming().userId == request.auth.uid || isAdmin())
+        && incoming().issuedAt == request.time;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // 8. Coupons Collection
+    match /coupons/{couponId} {
+      allow get, list: if isSignedIn(); // Students can read active coupons to calculate discounts
+      allow create, update, delete: if isAdmin();
+    }
+
+    // 9. Audit Logs Collection
+    match /auditLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isSignedIn();
+      allow update, delete: if false; // Immutable audit logs
+    }
+  }
+}

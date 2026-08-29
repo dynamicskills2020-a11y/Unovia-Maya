@@ -1,0 +1,277 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile, role, and AI response preferences",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 256 },
+        "displayName": { "type": "string", "maxLength": 128 },
+        "photoURL": { "type": "string", "maxLength": 512 },
+        "role": { "type": "string", "enum": ["student", "instructor", "admin", "superadmin"] },
+        "responseLength": { "type": "string", "enum": ["short", "balanced", "detailed"] },
+        "teachingLevel": { "type": "string", "maxLength": 64 },
+        "tone": { "type": "string", "enum": ["friendly", "professional", "teacher", "simple"] },
+        "preferredLanguage": { "type": "string", "maxLength": 16 },
+        "autoRead": { "type": "boolean" },
+        "speechSpeed": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Chat conversations between user and Unovia AI",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 256 },
+        "mode": { "type": "string", "enum": ["assistant", "tutor", "mentor", "creator"] },
+        "language": { "type": "string", "maxLength": 16 },
+        "messages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "mode", "messages"]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "User long term memory items stored by Unovia AI",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "maxLength": 64 },
+        "key": { "type": "string", "maxLength": 128 },
+        "value": { "type": "string", "maxLength": 1024 },
+        "confidence": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "key", "value"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Academic and Professional courses on Unovia AI Academy Pro",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 256 },
+        "description": { "type": "string", "maxLength": 5000 },
+        "thumbnail": { "type": "string", "maxLength": 1024 },
+        "category": { "type": "string", "maxLength": 64 },
+        "language": { "type": "string", "maxLength": 16 },
+        "level": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced", "All Levels"] },
+        "instructorId": { "type": "string", "maxLength": 128 },
+        "instructorName": { "type": "string", "maxLength": 128 },
+        "price": { "type": "number" },
+        "originalPrice": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 8 },
+        "courseType": { "type": "string", "enum": ["FREE", "PAID", "SUBSCRIPTION_REQUIRED"] },
+        "requiredPlan": { "type": "string", "enum": ["FREE", "PRO", "ACADEMY_PRO", "INSTITUTIONAL"] },
+        "status": { "type": "string", "enum": ["DRAFT", "SUBMITTED", "PUBLISHED", "REJECTED"] },
+        "published": { "type": "boolean" },
+        "estimatedDuration": { "type": "string", "maxLength": 64 },
+        "chapters": { "type": "array" },
+        "learningObjectives": { "type": "array" },
+        "prerequisites": { "type": "array" },
+        "enrolledCount": { "type": "number" },
+        "rating": { "type": "number" },
+        "ratingCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "instructorId", "courseType", "status"]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "Student enrollment record for a specific course",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "courseId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "courseTitle": { "type": "string", "maxLength": 256 },
+        "enrolledAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["ACTIVE", "COMPLETED", "EXPIRED", "CANCELLED"] },
+        "accessType": { "type": "string", "enum": ["FREE", "PURCHASED", "SUBSCRIPTION", "ADMIN_GRANTED"] },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "paymentId": { "type": "string", "maxLength": 128 },
+        "progressPercent": { "type": "number" },
+        "lastLessonId": { "type": "string", "maxLength": 128 },
+        "completedLessons": { "type": "array" },
+        "quizScores": { "type": "object" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "courseId", "userId", "status", "accessType"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Course or subscription purchase order",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userEmail": { "type": "string", "maxLength": 256 },
+        "courseId": { "type": "string", "maxLength": 128 },
+        "courseTitle": { "type": "string", "maxLength": 256 },
+        "amount": { "type": "number" },
+        "originalAmount": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "couponCode": { "type": "string", "maxLength": 64 },
+        "currency": { "type": "string", "maxLength": 8 },
+        "status": { "type": "string", "enum": ["PENDING", "PAID", "FAILED", "CANCELLED", "REFUNDED"] },
+        "provider": { "type": "string", "maxLength": 64 },
+        "providerOrderId": { "type": "string", "maxLength": 128 },
+        "providerPaymentId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "amount", "currency", "status"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "User recurring membership subscription",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "planId": { "type": "string", "maxLength": 64 },
+        "planName": { "type": "string", "maxLength": 128 },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 8 },
+        "billingPeriod": { "type": "string", "enum": ["MONTHLY", "YEARLY"] },
+        "provider": { "type": "string", "maxLength": 64 },
+        "providerSubscriptionId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["ACTIVE", "TRIALING", "PAST_DUE", "CANCELLED", "EXPIRED"] },
+        "currentPeriodStart": { "type": "string", "format": "date-time" },
+        "currentPeriodEnd": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "planId", "status"]
+    },
+    "Certificate": {
+      "title": "Certificate",
+      "description": "Verified certificate of course completion",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "certificateNumber": { "type": "string", "maxLength": 128 },
+        "verificationCode": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 128 },
+        "courseId": { "type": "string", "maxLength": 128 },
+        "courseTitle": { "type": "string", "maxLength": 256 },
+        "instructorName": { "type": "string", "maxLength": 128 },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "completionDate": { "type": "string", "maxLength": 64 },
+        "grade": { "type": "string", "maxLength": 32 }
+      },
+      "required": ["id", "certificateNumber", "verificationCode", "userId", "courseId", "courseTitle"]
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Promotional discount codes for courses and subscriptions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "code": { "type": "string", "maxLength": 64 },
+        "discountType": { "type": "string", "enum": ["PERCENTAGE", "FIXED"] },
+        "discountValue": { "type": "number" },
+        "minPurchase": { "type": "number" },
+        "maxDiscount": { "type": "number" },
+        "maxUses": { "type": "number" },
+        "usedCount": { "type": "number" },
+        "validFrom": { "type": "string", "format": "date-time" },
+        "validUntil": { "type": "string", "format": "date-time" },
+        "active": { "type": "boolean" },
+        "applicableCourses": { "type": "array" }
+      },
+      "required": ["id", "code", "discountType", "discountValue", "active"]
+    },
+    "CourseReview": {
+      "title": "CourseReview",
+      "description": "Student rating and feedback for enrolled course",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "courseId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 128 },
+        "rating": { "type": "number" },
+        "reviewText": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "courseId", "userId", "rating", "reviewText"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Administrative actions and operations log",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "actorId": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 256 },
+        "action": { "type": "string", "maxLength": 128 },
+        "resourceType": { "type": "string", "maxLength": 64 },
+        "resourceId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 2048 },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorId", "action", "resourceType", "resourceId"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile document containing personal settings and role"
+    },
+    "/conversations/{conversationId}": {
+      "schema": "Conversation",
+      "description": "Top-level conversation threads filtered by userId"
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": "MemoryItem",
+      "description": "User specific memories subcollection"
+    },
+    "/courses/{courseId}": {
+      "schema": "Course",
+      "description": "Academy courses collection"
+    },
+    "/enrollments/{enrollmentId}": {
+      "schema": "Enrollment",
+      "description": "Global enrollments collection with owner-bound security"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Purchase orders collection"
+    },
+    "/subscriptions/{subscriptionId}": {
+      "schema": "Subscription",
+      "description": "Active membership subscriptions collection"
+    },
+    "/certificates/{certificateId}": {
+      "schema": "Certificate",
+      "description": "Issued certificates collection with public verification support"
+    },
+    "/coupons/{couponId}": {
+      "schema": "Coupon",
+      "description": "Promotional coupons collection"
+    },
+    "/courses/{courseId}/reviews/{reviewId}": {
+      "schema": "CourseReview",
+      "description": "Verified student reviews subcollection"
+    },
+    "/auditLogs/{logId}": {
+      "schema": "AuditLog",
+      "description": "Administrative audit logs collection"
+    }
+  }
+}
